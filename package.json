@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/model.test.ts tests/v2-model.test.ts tests/streak.test.ts tests/upgrade.test.ts tests/relay.test.ts",
+    "test": "node --experimental-strip-types --test tests/model.test.ts tests/v2-model.test.ts tests/streak.test.ts tests/upgrade.test.ts tests/relay.test.ts tests/motion.test.ts",
     "test:browser": "node tests/relay.mjs && node tests/browser.mjs && node tests/friends.mjs && node tests/planner.mjs && node tests/food.mjs && node tests/streak-browser.mjs && node tests/upgrade.mjs && node tests/polish.mjs"
   },
   "dependencies": {

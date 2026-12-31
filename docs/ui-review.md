@@ -47,9 +47,9 @@ The review above describes v5. A second review, by Claude Code, measured the run
 | Workout | 62 controls on a page 3.4 screens long | 10 to 18 controls, 1.1 to 1.3 screens |
 | Together, paired | 2.2 screens | 1.3 to 1.4 screens |
 | Setup | Three steps | Two steps |
-| Exercise pictures | 23 of 45 | 45 of 45 |
+| Exercise pictures | 23 of 45, still | 45 of 45, moving |
 
 - The lanes now show real progress. Each checked set moves one, on both phones.
-- On short phones (360 by 640) the picture shrinks so sets, weight and reps stay above the main button.
+- On short phones (360 by 640) the form clip shrinks so sets, weight and reps stay above the main button.
 - Weekly challenges, the month, sharing and links sit under one heading, so Together opens on the relay.
 - Still open: the food screen uses more colours than the rest of the app, and nobody outside the project has tried it.

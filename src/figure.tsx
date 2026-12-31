@@ -1,71 +1,73 @@
+import { useMemo, useRef, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import type { Exercise } from './content'
+import { clips, frames, secondsOf, type Limb, type Point } from './motion'
 
-type Point = [number, number]
-type Pose = { head: Point; body: Point[]; arm: Point[]; leg: Point[]; equipment: Point[][]; discs?: Point[]; top?: boolean }
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const text = (points: Point[]) => points.map(point => point.map(n => n.toFixed(1)).join(',')).join(' ')
 
-// Every exercise is a few joints on a 220 × 142 grid. The floor is at y = 125, or a mat when seen from above.
-const poses: Record<string, Pose> = {
-  'machine-shoulder': {head:[107,57],body:[[107,67],[107,96]],arm:[[107,70],[86,61],[82,35],[86,61],[107,70],[128,61],[132,35]],leg:[[107,96],[92,116],[86,120],[107,96],[122,116],[130,120]],equipment:[[[73,35],[88,35],[88,22],[125,22],[125,35],[143,35]],[[91,101],[124,101]],[[78,120],[138,120]]]},
-  'machine-curl': {head:[85,42],body:[[85,53],[94,90]],arm:[[87,60],[97,76],[119,84]],leg:[[94,90],[125,90],[125,115],[139,115]],equipment:[[[68,44],[80,96],[125,96],[125,122],[90,122]],[[111,81],[127,81]],[[115,107],[120,112],[115,117],[110,112],[115,107]]]},
-  'dead-bug': {head:[48,111],body:[[59,116],[101,116]],arm:[[67,114],[66,85],[66,63],[66,85],[67,114],[42,99],[19,94]],leg:[[101,116],[109,83],[143,83],[109,83],[101,116],[136,108],[174,102]],equipment:[]},
-  'wall-slide': {head:[89,40],body:[[88,52],[89,88]],arm:[[88,56],[108,45],[108,24]],leg:[[89,88],[112,103],[113,121],[128,121]],equipment:[[[76,15],[76,125]]]},
-  'db-rdl': { head: [118,57], body: [[113,66],[84,89]], arm: [[108,68],[109,100],[112,115]], leg: [[84,89],[96,104],[87,120],[104,120]], equipment: [[[103,115],[122,115]],[[104,110],[104,120]],[[121,110],[121,120]]] },
-  'body-hinge': { head: [118,57], body: [[113,66],[84,89]], arm: [[108,67],[97,76],[89,82]], leg: [[84,89],[96,104],[87,120],[104,120]], equipment: [] },
-  'floor-press': { head: [64,109], body: [[75,115],[108,115]], arm: [[83,114],[89,92],[86,77]], leg: [[108,115],[128,94],[146,120],[158,120]], equipment: [[[76,77],[96,77]],[[77,70],[77,84]],[[95,70],[95,84]]] },
-  'machine-row': { head: [106,44], body: [[105,53],[96,89]], arm: [[103,60],[87,77],[116,69]], leg: [[96,89],[126,95],[129,119],[144,119]], equipment: [[[78,96],[111,96],[111,121]],[[116,55],[116,86]],[[117,69],[151,69],[151,43],[171,43],[171,120],[151,120]]] },
-  'seated-row': { head: [98,45], body: [[98,55],[91,96]], arm: [[96,63],[80,82],[108,73]], leg: [[91,96],[121,89],[154,105]], equipment: [[[76,102],[113,102],[113,123]],[[110,74],[166,75],[166,121],[182,121]],[[151,114],[156,92]]] },
-  'goblet': { head: [111,44], body: [[108,52],[86,92]], arm: [[104,61],[126,77],[121,62]], leg: [[86,92],[121,92],[110,120],[130,120]], equipment: [[[113,58],[131,58]],[[115,55],[115,66]],[[129,55],[129,66]]] },
-  'lateral': { head: [110,36], body: [[110,45],[110,89]], arm: [[110,55],[86,56],[60,49],[86,56],[110,55],[135,56],[157,49]], leg: [[110,89],[99,114],[92,121],[110,89],[122,113],[130,121]], equipment: [[[47,49],[65,49]],[[153,49],[171,49]]] },
-  'bridge': { head: [70,113], body: [[79,114],[115,94]], arm: [[80,111],[95,118],[107,119]], leg: [[115,94],[137,89],[151,118],[168,118]], equipment: [] },
-  'plank': { head: [146,75], body: [[139,82],[109,87]], arm: [[138,84],[146,115],[166,115]], leg: [[109,87],[79,99],[61,119],[53,119]], equipment: [] },
-  'db-shoulder': { head: [110,57], body: [[110,67],[110,95]], arm: [[110,69],[89,55],[86,29],[89,55],[110,69],[131,55],[134,29]], leg: [[110,95],[96,116],[88,121],[110,95],[124,116],[132,121]], equipment: [[[72,29],[98,29]],[[122,29],[148,29]]] },
-  walk: { head: [104, 32], body: [[105,42],[94,81]], arm: [[104,51],[125,66],[135,58]], leg: [[94,81],[120,109],[136,119],[94,81],[77,105],[59,116]], equipment: [] },
-  wall: { head: [156, 49], body: [[146,57],[113,91],[88,118]], arm: [[143,61],[150,81],[188,72]], leg: [[113,91],[91,117],[80,118]], equipment: [[[188,23],[188,126]]] },
-  chair: { head: [115, 41], body: [[110,51],[94,87]], arm: [[109,56],[127,69],[142,55]], leg: [[94,87],[129,88],[133,118],[146,118]], equipment: [[[70,48],[70,121]],[[70,91],[103,91],[103,122]]] },
-  squat: { head: [112, 49], body: [[111,58],[88,91]], arm: [[108,62],[138,69],[153,67]], leg: [[88,91],[123,92],[111,119],[129,119]], equipment: [] },
-  bike: { head: [118, 36], body: [[112,47],[90,76]], arm: [[109,50],[129,69],[144,60]], leg: [[90,76],[121,94],[109,112],[121,112]], equipment: [[[64,122],[147,122]],[[75,121],[103,106],[139,117],[132,72],[145,60]],[[103,106],[87,79],[72,79],[96,79]]] },
-  treadmill: { head: [100, 34], body: [[102,46],[94,82]], arm: [[102,54],[126,64],[139,59]], leg: [[94,82],[120,105],[136,115],[94,82],[73,103],[62,115]], equipment: [[[43,120],[161,120],[173,108],[57,108]],[[153,117],[157,56],[175,50]]] },
-  press: { head: [93, 45], body: [[92,55],[91,91]], arm: [[92,60],[115,72],[141,62]], leg: [[91,91],[123,96],[132,115],[148,115]], equipment: [[[78,46],[78,95],[104,95],[104,120]],[[151,54],[151,120],[172,120],[172,42],[151,42]],[[141,62],[151,62]]] },
-  leg: { head: [70, 62], body: [[78,70],[101,94]], arm: [[83,74],[94,88],[105,86]], leg: [[101,94],[122,67],[153,72],[157,61]], equipment: [[[54,60],[91,101],[119,101],[119,121]],[[141,96],[168,49],[171,120]],[[150,62],[163,70]]] },
-  pull: { head: [105, 49], body: [[104,59],[105,90]], arm: [[103,65],[77,63],[75,39],[130,39],[130,62],[104,65]], leg: [[105,90],[130,91],[136,117],[151,117]], equipment: [[[56,119],[56,24],[104,24],[104,36]],[[68,37],[138,37]],[[83,123],[100,123],[100,95],[118,95]]] },
-  'dumbbell-row': { head: [136,52], body: [[127,59],[90,78]], arm: [[103,76],[100,54],[122,62],[127,84],[113,95]], leg: [[71,121],[58,121],[76,101],[90,78],[112,97],[108,121],[123,121]], equipment: [[[94,76],[112,76]],[[94,71],[94,81]],[[112,71],[112,81]]] },
-  'band-row': { head: [88,36], body: [[88,46],[86,84]], arm: [[88,54],[70,72],[98,74]], leg: [[104,121],[90,121],[95,102],[86,84],[76,103],[70,121],[83,121]], equipment: [[[98,74],[180,70]],[[180,30],[180,125]]] },
-  'prone-w': { top: true, head: [151,70], body: [[140,70],[92,70]], arm: [[160,38],[128,38],[134,70],[128,102],[160,102]], leg: [[42,60],[66,62],[92,70],[66,78],[42,80]], equipment: [] },
-  'prone-pull': { top: true, head: [151,70], body: [[140,70],[92,70]], arm: [[186,52],[160,48],[134,70],[160,92],[186,88]], leg: [[42,60],[66,62],[92,70],[66,78],[42,80]], equipment: [] },
-  'cable-pull': { head: [88,46], body: [[88,56],[86,92]], arm: [[88,64],[96,84],[114,60]], leg: [[86,92],[116,92],[118,121],[132,121]], equipment: [[[72,99],[104,99]],[[88,99],[88,123]],[[108,60],[121,60]],[[114,60],[140,20],[172,20],[172,125]]] },
-  'incline-push': { head: [139,51], body: [[130,60],[96,88]], arm: [[126,63],[124,82],[148,88]], leg: [[96,88],[58,120],[67,122]], equipment: [[[140,91],[188,91]],[[148,91],[148,123]],[[180,91],[180,123]]] },
-  'rack-press': { head: [61,86], body: [[72,90],[112,90]], arm: [[82,88],[84,66],[82,46]], leg: [[112,90],[134,92],[136,121],[149,121]], equipment: [[[50,99],[120,99]],[[62,99],[62,123]],[[110,99],[110,123]],[[44,34],[44,123]]], discs: [[82,44]] },
-  'band-lateral': { head: [110,36], body: [[110,45],[110,89]], arm: [[56,50],[84,56],[110,55],[136,56],[164,50]], leg: [[92,121],[99,114],[110,89],[121,114],[128,121]], equipment: [[[56,50],[95,121],[125,121],[164,50]]] },
-  'reverse-fly': { head: [110,62], body: [[110,70],[110,91]], arm: [[54,60],[82,72],[110,76],[138,72],[166,60]], leg: [[90,121],[95,105],[110,91],[125,105],[130,121]], equipment: [[[45,60],[63,60]],[[45,55],[45,65]],[[63,55],[63,65]],[[157,60],[175,60]],[[157,55],[157,65]],[[175,55],[175,65]]] },
-  'face-pull': { head: [86,38], body: [[86,48],[84,86]], arm: [[86,56],[66,48],[98,40]], leg: [[102,121],[88,121],[93,102],[84,86],[74,103],[68,121],[81,121]], equipment: [[[98,40],[174,34]],[[174,18],[174,125]]] },
-  'rack-squat': { head: [114,48], body: [[110,58],[87,91]], arm: [[107,63],[103,80],[98,62]], leg: [[87,91],[122,92],[110,120],[128,120]], equipment: [], discs: [[98,60]] },
-  'barbell-rdl': { head: [118,57], body: [[113,66],[84,89]], arm: [[108,68],[109,90],[110,106]], leg: [[84,89],[96,104],[87,120],[104,120]], equipment: [], discs: [[111,108]] },
-  'split-squat': { head: [104,36], body: [[104,46],[102,84]], arm: [[104,54],[122,66],[144,62]], leg: [[62,121],[70,117],[92,108],[102,84],[126,94],[124,121],[138,121]], equipment: [[[148,42],[148,125]]] },
-  'db-split': { head: [104,36], body: [[104,46],[102,84]], arm: [[104,54],[107,72],[106,90]], leg: [[62,121],[70,117],[92,108],[102,84],[126,94],[124,121],[138,121]], equipment: [[[97,92],[115,92]],[[97,87],[97,97]],[[115,87],[115,97]]] },
-  'heel-walkout': { head: [58,113], body: [[68,114],[104,99]], arm: [[70,112],[86,118],[98,119]], leg: [[104,99],[138,103],[164,120],[168,112]], equipment: [] },
-  calf: { head: [100,26], body: [[100,36],[100,76]], arm: [[100,46],[118,60],[138,56]], leg: [[100,76],[101,96],[98,114],[110,121]], equipment: [[[142,34],[142,125]]] },
-  'db-curl': { head: [104,34], body: [[104,44],[104,84]], arm: [[104,52],[102,75],[124,62]], leg: [[104,84],[106,103],[102,121],[116,121]], equipment: [[[117,60],[135,60]],[[117,55],[117,65]],[[135,55],[135,65]]] },
-  'band-curl': { head: [104,34], body: [[104,44],[104,84]], arm: [[104,52],[102,75],[124,62]], leg: [[104,84],[106,103],[102,121],[116,121]], equipment: [[[124,62],[112,122]]] },
-  'cable-curl': { head: [104,34], body: [[104,44],[104,84]], arm: [[104,52],[102,75],[124,64]], leg: [[104,84],[106,103],[102,121],[116,121]], equipment: [[[124,64],[174,116]],[[174,30],[174,125]]] },
-  pushdown: { head: [104,34], body: [[104,44],[104,84]], arm: [[104,52],[102,75],[124,88]], leg: [[104,84],[106,103],[102,121],[116,121]], equipment: [[[124,88],[142,22],[174,22],[174,125]]] },
-  'db-triceps': { head: [62,109], body: [[73,115],[108,115]], arm: [[82,113],[84,84],[62,90]], leg: [[108,115],[130,92],[146,120],[158,120]], equipment: [[[62,81],[62,99]],[[57,81],[67,81]],[[57,99],[67,99]]] },
-  'wall-triceps': { head: [139,45], body: [[133,54],[111,87]], arm: [[130,60],[140,84],[166,64]], leg: [[111,87],[96,120],[109,121]], equipment: [[[170,20],[170,125]]] },
+/** A line that follows its frames. The browser plays it, so nothing runs in React while it moves. */
+function Moving({ steps, seconds, color, width, shown }: { steps: Limb[]; seconds: number; color: string; width: number; shown: number }) {
+  const values = steps.map(text), moves = values.some(value => value !== values[0])
+  return <polyline points={values[shown]} fill="none" stroke={color} strokeWidth={width}>
+    {moves && !still() && <animate attributeName="points" values={values.join(';')} dur={seconds + 's'} repeatCount="indefinite"/>}
+  </polyline>
+}
+function Disc({ steps, seconds, radius, fill, stroke, shown }: { steps: Point[]; seconds: number; radius: number; fill: string; stroke?: string; shown: number }) {
+  return <circle cx={steps[shown][0]} cy={steps[shown][1]} r={radius} fill={fill} stroke={stroke} strokeWidth="3">
+    {!still() && ([0, 1] as const).map(axis => <animate key={axis} attributeName={axis ? 'cy' : 'cx'} values={steps.map(point => point[axis].toFixed(1)).join(';')} dur={seconds + 's'} repeatCount="indefinite"/>)}
+  </circle>
 }
 
-const Line = ({ points, color, width }: { points: Point[]; color: string; width: number }) =>
-  <polyline points={points.join(' ')} fill="none" stroke={color} strokeWidth={width}/>
+const paint = { lime: '#b7ff00', limeFar: '#6b9500', body: '#f4f7f2', limb: '#c3cec5', limbFar: '#6d7d71', gear: '#718879', edge: '#0e1410' }
 
-export function FormFigure({ exercise }: { exercise: Exercise }) {
-  const pose = poses[exercise.id]
-  if (!pose) return null
-  return <svg className="form-illustration" viewBox="20 8 180 124" role="img" aria-label={exercise.name + (pose.top ? ', seen from above' : '')} strokeLinecap="round" strokeLinejoin="round">
-    {pose.top ? <rect x="28" y="24" width="168" height="92" rx="8" fill="#ffffff05" stroke="#4a5d4e"/> : <Line points={[[25, 125], [195, 125]]} color="#4a5d4e" width={1}/>}
-    {pose.equipment.map((points, i) => <Line key={i} points={points} color="#718879" width={3}/>)}
-    {pose.discs?.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="12" fill="#17201a" stroke="#718879" strokeWidth="3"/>)}
-    <Line points={pose.leg} color="#a4aea5" width={5}/>
-    <Line points={pose.body} color="#f4f7f2" width={7}/>
-    <Line points={pose.arm} color="#b7ff00" width={4}/>
-    <circle cx={pose.head[0]} cy={pose.head[1]} r="8" fill="#f4f7f2"/>
-    {pose.top && <text x="36" y="40" fontSize="8" fill="#a4aea5">Seen from above</text>}
+export function FormFigure({ exercise, controls }: { exercise: Exercise; controls?: boolean }) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [paused, setPaused] = useState(false)
+  const loop = useMemo(() => frames(exercise.id), [exercise.id])
+  const clip = clips[exercise.id]
+  if (!clip) return null
+  const seconds = secondsOf(exercise.id)
+  // With reduced motion the figure stays at the working end of the move.
+  const shown = still() ? clip.cycle ? 4 : clip.lowers ? 16 : 11 : 0
+  const both = clip.works === 'body'
+  const arm = clip.works === 'arm' ? [paint.lime, paint.limeFar] : [paint.limb, paint.limbFar]
+  const leg = clip.works === 'leg' ? [paint.lime, paint.limeFar] : [paint.limb, paint.limbFar]
+  const shared = { seconds, shown }
+  const leg3 = (limbs: Limb[], color: string) => <>
+    <Moving steps={limbs.map(l => [l[2], l[3]])} color={color} width={6} {...shared}/>
+    <Moving steps={limbs.map(l => [l[1], l[2]])} color={color} width={8} {...shared}/>
+    <Moving steps={limbs.map(l => [l[0], l[1]])} color={color} width={10} {...shared}/>
+  </>
+  const arm2 = (limbs: Limb[], color: string, edge = false) => <>
+    {edge && <Moving steps={limbs} color={paint.edge} width={10} {...shared}/>}
+    <Moving steps={limbs.map(l => [l[1], l[2]])} color={color} width={5.5} {...shared}/>
+    <Moving steps={limbs.map(l => [l[0], l[1]])} color={color} width={7} {...shared}/>
+  </>
+  const gear = (held: boolean) => loop[0].gear.map((item, i) => !!item.held === held && (item.disc
+    ? <Disc key={i} steps={loop.map(frame => frame.gear[i].disc!)} radius={item.r!} fill="#17201a" stroke={paint.gear} {...shared}/>
+    : <Moving key={i} steps={loop.map(frame => frame.gear[i].line!)} color={paint.gear} width={3} {...shared}/>))
+  const facing = !!loop[0].torso[2]
+
+  function toggle() {
+    if (paused) svg.current?.unpauseAnimations()
+    else svg.current?.pauseAnimations()
+    setPaused(!paused)
+  }
+  const drawing = <svg ref={svg} key={exercise.id} className="form-illustration" viewBox="20 2 180 130" role="img" aria-label={exercise.name + ' form' + (clip.above ? ', seen from above' : '')} strokeLinecap="round" strokeLinejoin="round">
+    {clip.above ? <rect x="26" y="22" width="168" height="96" rx="8" fill="#ffffff05" stroke="#4a5d4e"/> : <line x1="25" y1="125.5" x2="195" y2="125.5" stroke="#4a5d4e"/>}
+    {gear(false)}
+    {loop[0].far.leg && leg3(loop.map(frame => frame.far.leg!), leg[1 - Number(facing)])}
+    {loop[0].far.arm && !facing && arm2(loop.map(frame => frame.far.arm!), arm[1])}
+    {leg3(loop.map(frame => frame.near.leg), leg[0])}
+    <Moving steps={loop.map(frame => frame.torso)} color={both ? paint.lime : paint.body} width={facing ? 10 : 14} {...shared}/>
+    <Disc steps={loop.map(frame => frame.head)} radius={8} fill={paint.body} {...shared}/>
+    {loop[0].far.arm && facing && arm2(loop.map(frame => frame.far.arm!), arm[0], true)}
+    {arm2(loop.map(frame => frame.near.arm), arm[0], true)}
+    {gear(true)}
+    {clip.hold && <text x="34" y="24" fontSize="9" fill="#a4aea5">Hold steady and breathe</text>}
+    {clip.above && <text x="34" y="36" fontSize="8" fill="#a4aea5">Seen from above</text>}
   </svg>
+  if (!controls || still()) return drawing
+  return <div className="form-clip">{drawing}<button type="button" className="icon-button" onClick={toggle} aria-label={paused ? 'Play the movement' : 'Pause the movement'}>{paused ? <Play size={18} aria-hidden/> : <Pause size={18} aria-hidden/>}</button></div>
 }

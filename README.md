@@ -21,7 +21,7 @@ Open the address Vite prints. To try the friend flow on one computer, open the i
 
 ```sh
 npm run build
-npm test               # 26 logic and API tests
+npm test               # 29 logic, motion and API tests
 npm run test:browser   # 8 browser suites, using installed Chrome or Edge
 ```
 
@@ -68,7 +68,8 @@ Without a database the hosted app still works, but friends have to swap links.
 | `src/workout.tsx` | One exercise, one set, one main button |
 | `src/today.tsx`, `src/together.tsx`, `src/food.tsx`, `src/progress.tsx` | The four tabs |
 | `src/streak.ts`, `src/achievements.ts` | Weekly streak, rest weeks, XP and records |
-| `src/figure.tsx`, `src/visuals.tsx` | Exercise drawings, lanes and plates, all original SVG |
+| `src/motion.ts`, `src/figure.tsx` | How each of the 45 exercises moves, and the figure that shows it |
+| `src/visuals.tsx` | Lanes and plates, original SVG |
 
 **Small changes to try:** the wording of the goals and how each one plans is `approaches` in `src/planner.ts`. The equipment a gym starts with is `equipmentFor` in `src/content.ts`.
 
@@ -81,6 +82,6 @@ Without a database the hosted app still works, but friends have to swap links.
 
 ## Credits
 
-Exercise cues are paraphrased from the NHS, ACE and PureGym pages linked in each form guide. Planning also considered the [ACSM resistance-training guidance](https://acsm.org/resistance-training-guidelines-update-2026/). The app uses React, [Lucide](https://lucide.dev/) icons, the Manrope font and [ZXing Browser](https://github.com/zxing-js/browser).
+Exercise cues are paraphrased from the NHS, ACE and PureGym pages linked in each form guide. Planning also considered the [ACSM resistance-training guidance](https://acsm.org/resistance-training-guidelines-update-2026/). The animated form clips are original: a small jointed figure drawn in SVG, with no video files or outside clips. The app uses React, [Lucide](https://lucide.dev/) icons, the Manrope font and [ZXing Browser](https://github.com/zxing-js/browser).
 
 Foods come from the [CC0 USDA SR Legacy archive](https://catalog.data.gov/dataset/usda-national-nutrient-database-for-standard-reference-legacy-release) and [FoodData Central survey foods](https://fdc.nal.usda.gov/download-datasets/), built with `scripts/import-food.py`. Indian portions are adjustable estimates in `src/household.tsx`. Barcodes use [Open Food Facts](https://world.openfoodfacts.org/terms-of-use). The interface review used [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Product research is in [docs/market-notes.md](docs/market-notes.md).

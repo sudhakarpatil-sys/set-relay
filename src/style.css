@@ -503,3 +503,5 @@ h2, .streak-card h2, .level-header strong, .recap-metrics strong, .nutrition.sum
 }
 .sentence { display: block }
 .sentence::first-letter { text-transform: uppercase }
+.form-clip { position: relative }
+.form-clip .icon-button { position: absolute; right: 8px; bottom: 8px; background: #050706cc }

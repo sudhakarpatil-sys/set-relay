@@ -3,7 +3,7 @@
 1. **Welcome.** One button. Someone with an invite sees who invited them and the planned day first.
 2. **Setup, two steps.** Name and goal, then place, time, days and experience. Equipment follows the place. Equipment, split and start date can be fine-tuned.
 3. **Today.** The next workout with Start and Not today. Not today offers five minutes, an easy walk, the other place or another day. The relay sits directly below.
-4. **Workout.** One exercise with its picture, set buttons, weight and reps, and one main button that changes from Complete set to Start next set to Next exercise to Finish visit. Finishing with nothing checked asks first.
+4. **Workout.** One exercise with a looping form clip, set buttons, weight and reps, and one main button that changes from Complete set to Start next set to Next exercise to Finish visit. Finishing with nothing checked asks first.
 5. **Together.** The relay, one main action and cheers. The next visit has same gym or on my own, and a calendar file. Sharing, challenges, the month and links are under Sharing and more.
 6. **Food** is private and separate from the relay. **Progress** starts with the next milestone.
 

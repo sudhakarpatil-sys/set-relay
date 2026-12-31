@@ -46,6 +46,24 @@ try {
     await start.click()
     const sets = page.getByRole('progressbar',{name:'Checked sets'})
     assert.equal(await sets.getAttribute('aria-valuenow'),'0')
+    const pose = () => page.locator('.form-illustration polyline').evaluateAll(lines=>lines.map(line=>[...line.animatedPoints].map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')).join('|'))
+    const moves = async () => { const before = await pose(); await page.waitForTimeout(700); return before !== await pose() }
+    assert.equal(await moves(),!reduced,'Form clip on the workout')
+    if (width===390) {
+      await page.getByRole('button',{name:'Form guide',exact:true}).click()
+      await page.locator('.drawer .form-illustration').waitFor()
+      if (reduced) assert.equal(await page.getByRole('button',{name:'Pause the movement'}).count(),0)
+      else {
+        await page.locator('.focus-card .form-illustration').evaluate(svg=>svg.pauseAnimations())
+        assert(await moves(),'Form clip in the guide')
+        await page.screenshot({path:'test-output/form-guide.png'})
+        await page.getByRole('button',{name:'Pause the movement'}).click()
+        assert.equal(await moves(),false,'Paused clip still moves')
+        await page.getByRole('button',{name:'Play the movement'}).click()
+        assert(await moves(),'Clip resumes')
+      }
+      await page.getByRole('button',{name:'Close',exact:true}).click()
+    }
     await page.getByRole('button',{name:'Complete set 1',exact:true}).click()
     assert.equal(await sets.getAttribute('aria-valuenow'),'1')
     await motion('.session-meter i.checked','ff-load')

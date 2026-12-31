@@ -40,7 +40,7 @@ const stations: Record<string,string> = {
 
 export function FormGuide({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
   return <Drawer title={exercise.name} onClose={onClose}>
-    <FormFigure exercise={exercise}/>
+    <FormFigure exercise={exercise} controls/>
     <dl className="guide-list">
       {stations[exercise.id] && <div><dt>Find the machine</dt><dd>{stations[exercise.id]} Check its adjustment diagram or ask staff to show you the seat and pins.</dd></div>}
       <div><dt>Set up</dt><dd>{exercise.setup}</dd></div>
