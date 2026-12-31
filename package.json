@@ -1,0 +1,28 @@
+{
+  "name": "set-relay",
+  "private": true,
+  "version": "6.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/model.test.ts tests/v2-model.test.ts tests/streak.test.ts tests/upgrade.test.ts tests/relay.test.ts",
+    "test:browser": "node tests/relay.mjs && node tests/browser.mjs && node tests/friends.mjs && node tests/planner.mjs && node tests/food.mjs && node tests/streak-browser.mjs && node tests/upgrade.mjs && node tests/polish.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.8",
+    "@zxing/browser": "^0.2.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "playwright-core": "^1.56.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.4.1"
+  }
+}
