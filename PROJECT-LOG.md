@@ -86,3 +86,5 @@ Tool: Claude Code. Sudhakar asked for an independent audit ("Do not flatter me o
 **Not checked:** real phones, a phone camera, hosted storage, real beginners. Nothing has been published.
 
 **Briefing summary compared with the guide.** Both ask for a phone-sized web app with a public link, a README, a one-page note, a demo and AI notes. The briefing also asks for the tech stack in the AI notes, now added. It repeats the need for food guidance beyond calories, which the Food tab covers with protein, carbs and fiber. Camera feedback on form stays out: each exercise has a drawing, setup, movement and a common mistake instead.
+
+**Published, with Sudhakar's approval at each step.** Code: https://github.com/sudhakarpatil-sys/set-relay. App: https://set-relay.vercel.app, on Vercel's free plan with a free Upstash Redis database. Sudhakar signed in, entered the verification code and accepted the database terms. Claude Code did the rest in Chrome. All 8 browser suites then passed against the public site, including one-link pairing through the real database. Real phones, a phone camera and real beginners are still unchecked.
