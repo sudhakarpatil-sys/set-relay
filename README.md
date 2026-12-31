@@ -2,6 +2,8 @@
 
 **Different workouts, equal credit.** Set Relay helps two beginners keep going together. Your sets move your lane, your friend's sets move theirs, and one visit each completes the week. A five-minute walk counts the same as a full gym session.
 
+**Try it:** https://set-relay.vercel.app
+
 Runs in a phone browser. No account, no install, no keys needed to try it locally.
 
 ## Run it
