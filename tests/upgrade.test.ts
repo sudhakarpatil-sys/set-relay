@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atLocation, blankState, closeVisit, createMeet, daysFrom, decodePacket, defaultProfile, encodePacket, makePacket, newId, privacyLevels, type State } from '../src/model.ts'
+import { atLocation, blankState, closeVisit, createMeet, daysFrom, decodePacket, defaultProfile, encodePacket, makePacket, newId, privacyLevels, type Profile, type State } from '../src/model.ts'
 import { saveTrainingProfile, trainingStreak } from '../src/streak.ts'
 import { findExercise } from '../src/content.ts'
 import { workoutFor } from '../src/planner.ts'
@@ -61,4 +61,12 @@ test('buddy streak requires both check-ins and preserves the unfinished week',()
   assert.equal(duoStreak(earned,daysFrom(mon,15)),2)
   assert.equal(duoStreak(earned,daysFrom(mon,22)),0)
   assert.equal(duoStreak({...earned,pair},mon),0)
+})
+
+test('someone who trains at home gets gym equipment when they switch to a gym', () => {
+  const home: Profile = { ...defaultProfile(), place: 'Home', equipment: ['body', 'band'] }
+  const plan = (profile: Profile) => workoutFor({ ...blankState(), profile }).items.map(item => item.exercise.equipment)
+  assert(atLocation(home, false).equipment.includes('band'))
+  assert(plan(atLocation(home, false)).includes('machines'))
+  assert(!plan(atLocation(home, true)).includes('machines'))
 })

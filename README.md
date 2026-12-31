@@ -21,7 +21,7 @@ Open the address Vite prints. To try the friend flow on one computer, open the i
 
 ```sh
 npm run build
-npm test               # 29 logic, motion and API tests
+npm test               # 30 logic, motion and API tests
 npm run test:browser   # 8 browser suites, using installed Chrome or Edge
 ```
 

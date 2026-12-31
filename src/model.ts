@@ -200,7 +200,8 @@ export function nextTrainingDay(profile: Profile, today: string) {
 }
 
 export function atLocation(profile: Profile, home: boolean): Profile {
-  if (!home) return profile
+  // Someone who normally trains at home gets the usual gym equipment when they switch to a gym.
+  if (!home) return profile.place === 'Home' ? { ...profile, equipment: [...new Set([...profile.equipment, ...equipmentFor('Gym')])] } : profile
   return { ...profile, equipment: profile.place === 'Home' ? profile.equipment : profile.homeKit ?? ['body'] }
 }
 
