@@ -50,7 +50,7 @@ export function Workout({ state, session, short, room, change, onGuide, onSwap, 
     change({ log: { ...log, [exercise.id]: next }, ...extra })
   }
   function complete() {
-    const more = open !== undefined && open < setCount(item) - 1
+    const more = Array.from({ length: setCount(item) }, (_, i) => i).some(i => i !== index && !efforts[i]?.done)
     save(item.sets ? { done: true, reps, ...(kg !== undefined && { kg }) } : { done: true },
       more && item.rest ? { restSeconds: item.rest, restUntil: Date.now() + item.rest * 1000 } : { restUntil: 0 })
     setPicked(undefined)
@@ -66,7 +66,9 @@ export function Workout({ state, session, short, room, change, onGuide, onSwap, 
     else setSheet('empty')
   }
 
-  const main = resting > 0 ? { label: 'Start set ' + (index + 1), run: () => change({ restUntil: 0 }) }
+  // Looking back at a finished set must not change what comes next.
+  const upNext = effort.done ? open : index
+  const main = resting > 0 && item.sets > 0 && upNext !== undefined ? { label: 'Start set ' + (upNext + 1), run: () => { setPicked(upNext); change({ restUntil: 0 }) } }
     : !effort.done ? { label: item.sets ? 'Complete set ' + (index + 1) : 'Mark as done', run: complete }
     : open !== undefined ? { label: 'Go to set ' + (open + 1), run: () => setPicked(undefined) }
     : !last ? { label: 'Next: ' + session.items[at + 1].exercise.name, run: () => move(at + 1) }

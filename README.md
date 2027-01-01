@@ -21,8 +21,8 @@ Open the address Vite prints. To try the friend flow on one computer, open the i
 
 ```sh
 npm run build
-npm test               # 30 logic, motion and API tests
-npm run test:browser   # 8 browser suites, using installed Chrome or Edge
+npm test               # 34 logic, motion and API tests
+npm run test:browser   # 9 browser suites, using installed Chrome or Edge
 ```
 
 Set `BROWSER_PATH` for another Chromium browser, or `FIRST_FOUR_URL` to test a copy that is already running. `node tests/record-demo.mjs` records the demo video and needs ffmpeg.
@@ -51,7 +51,7 @@ Without a database the hosted app still works, but friends have to swap links.
 | Weights, reps, food, targets, personal streak, and exercises unless you recommend one | Nickname, planned visit, visit days, how many sets are done today, weekly target, pinned badge, cheers and tips |
 
 - Sharing is asked once in plain words when you pair, and can be changed in Together.
-- The server keeps only each friend's latest check-in. It is deleted 60 days after the last update, and emptied when you leave.
+- The server keeps only each friend's latest check-in. It is deleted 60 days after the last update, and emptied when you leave. If you leave without a connection, sharing stops at once and the app says the removal is still waiting until the server confirms it.
 - There are no accounts, so an invite works like a key. It has two seats. The first person to open and join takes the second one.
 - Clearing browser data removes your history. There is no recovery or move to another phone.
 - A barcode lookup sends only the product number to Open Food Facts.

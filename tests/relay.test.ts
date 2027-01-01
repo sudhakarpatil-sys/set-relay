@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test'
 import relay from '../api/relay.js'
 import { visitFile } from '../src/calendar.ts'
 import { equipmentFor, findExercise, type Goal } from '../src/content.ts'
-import { acceptProposal, blankState, closeVisit, createMeet, defaultProfile, localDay, makePacket, newId, receivePacket, syncPacket, todayProgress, type State } from '../src/model.ts'
+import { acceptProposal, blankState, closeVisit, confirmLeft, createMeet, defaultProfile, leavePair, localDay, makePacket, newId, packetIssue, receivePacket, syncPacket, todayProgress, type State } from '../src/model.ts'
 import { workoutFor } from '../src/planner.ts'
 import { relayView } from '../src/relay.ts'
 
@@ -71,7 +71,90 @@ test('without storage a hosted copy says so, and both Redis variable names work'
       delete process.env[prefix + '_TOKEN']
     }
   } finally { globalThis.fetch = original }
-  assert.deepEqual(calls.map(call => call[0]), ['HGETALL', 'HSET', 'EXPIRE', 'HGETALL', 'HSET', 'EXPIRE'])
+  assert.deepEqual(calls.map(call => call[0]), ['HGETALL', 'HSET', 'EXPIRE', 'HGETALL', 'HGETALL', 'HSET', 'EXPIRE', 'HGETALL'])
+})
+
+test('leaving can be asked twice, needs the right key, and a late check-in cannot undo it', async () => {
+  const { host, guest } = pairUp()
+  await push(host)
+  await push(guest)
+  assert.equal((await send(host, { leave: true, key: newId() })).status, 403)
+  assert.equal((await send(guest)).data.peer.sender.name, 'Asha')
+  for (let i = 0; i < 2; i++) assert.deepEqual(await send(host, { leave: true }), { status: 200, data: { removed: true } })
+  assert.equal((await push(host)).status, 403)
+  assert.deepEqual((await send(guest)).data, { peer: null, left: true })
+  assert.equal((await push({ ...person('Zed'), pair: host.pair })).status, 409)
+  assert.deepEqual(await send({ ...person('Zed'), pair: host.pair }, { leave: true }), { status: 200, data: { removed: true } })
+  // Leaving before the first check-in arrived also holds.
+  const early = pairUp()
+  await push(early.host)
+  assert.equal((await send(early.guest, { leave: true })).data.removed, true)
+  assert.equal((await push(early.guest)).status, 403)
+  process.env.VERCEL = '1'
+  assert.equal((await send(guest, { leave: true })).status, 503)
+})
+
+test('a check-in being saved at the moment I leave is taken out again', async () => {
+  const { host, guest } = pairUp()
+  const store: Record<string, Record<string, string>> = {}
+  let hold: Promise<void> | undefined
+  const original = globalThis.fetch
+  globalThis.fetch = (async (_url: string, options: { body: string }) => {
+    const [command, key, field, value] = JSON.parse(options.body)
+    if (command === 'HSET') {
+      if (hold && JSON.parse(value).packet) await hold
+      store[key] = { ...store[key], [field]: value }
+    }
+    return new Response(JSON.stringify({ result: command === 'HGETALL' ? Object.entries(store[key] ?? {}).flat() : 1 }))
+  }) as typeof fetch
+  process.env.KV_REST_API_URL = 'https://redis.test'
+  process.env.KV_REST_API_TOKEN = 'test'
+  try {
+    await push(host)
+    await push(guest)
+    let release = () => {}
+    hold = new Promise(resolve => { release = resolve })
+    const late = push(host)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    assert.equal((await send(host, { leave: true })).data.removed, true)
+    release()
+    assert.equal((await late).status, 403)
+    assert.deepEqual((await send(guest)).data, { peer: null, left: true })
+  } finally { globalThis.fetch = original }
+})
+
+test('leaving stops sharing at once, keeps my history, and waits for the server', () => {
+  const { host, guest } = pairUp()
+  const trained = closeVisit(syncPacket(host, makePacket(guest, 'update', 2000)), findExercise('walk'), true)
+  const left = leavePair(trained)
+  assert.equal(makePacket(left, 'update'), null)
+  assert.deepEqual(left.leaving, [host.pair!.id])
+  assert.deepEqual({ ...left, pair: trained.pair, leaving: undefined }, { ...trained, leaving: undefined })
+  assert.match(packetIssue({ ...left, id: newId() }, makePacket(host, 'invite', 5000)!), /still leaving/)
+  // A second relay can start and be left while the first is still waiting.
+  const again = leavePair({ ...left, pair: createMeet(left, today, '18:00') })
+  assert.equal(again.leaving?.length, 2)
+  const one = confirmLeft(again, [host.pair!.id])
+  assert.equal(one.leaving?.length, 1)
+  assert.equal(confirmLeft(one, one.leaving!).leaving, undefined)
+})
+
+test('a friend’s partial workout is described as sets done, never as training right now', () => {
+  const { host, guest } = pairUp()
+  const line = (sharing: 'Duo' | 'Private', done: number) => {
+    const packet = { ...makePacket({ ...guest, pair: { ...guest.pair!, sharing } }, 'update', 2000)!, ...(sharing === 'Duo' && { today: { day: today, done, total: 10 } }) }
+    return relayView(syncPacket(host, packet))
+  }
+  assert.equal(line('Duo', 2).line, 'Dev has completed 20% of today’s workout.')
+  assert.equal(line('Duo', 0).line, 'One visit each by Sunday. Short ones count.')
+  assert.equal(line('Private', 2).peer, 0)
+  assert.doesNotMatch(line('Private', 2).line, /%|now/)
+  const shared = syncPacket(host, { ...makePacket(guest, 'update', 2000)!, today: { day: today, done: 2, total: 10 } })
+  const gone = relayView({ ...shared, pair: { ...shared.pair!, left: true } })
+  assert.equal(gone.line, 'Dev left this relay.')
+  assert.equal(gone.peer, 0)
+  const finished = syncPacket(host, makePacket(closeVisit(guest, findExercise('walk'), true), 'update', 3000)!)
+  assert.match(relayView(finished).line, /The baton is yours/)
 })
 
 test('sets move my lane, a short visit finishes it, and only the live level shares the count', () => {

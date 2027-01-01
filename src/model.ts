@@ -90,6 +90,7 @@ export type State = {
   favourite?: string
   nextExercise?: string
   pair: Pair | null
+  leaving?: string[] // relays I left that the server has not confirmed yet
 }
 export type Packet = {
   version: 1
@@ -352,6 +353,7 @@ export function decodePacket(encoded: string): Packet | null {
 
 export function packetIssue(state: State, packet: Packet) {
   if (packet.sender.id === state.id) return 'This link was made on this browser. Send it to your gym buddy.'
+  if (state.leaving?.includes(packet.pair)) return 'You’re still leaving this relay. Ask your friend for a new invite.'
   if (packet.to && packet.to !== state.id) return 'This link is for the browser your buddy used to join.'
   const pair = state.pair
   if (pair && pair.id !== packet.pair) return 'This link belongs to another pair. Leave your current plan first.'
@@ -417,6 +419,17 @@ export function syncPacket(state: State, value: unknown, now = Date.now()): Stat
     meet: newer ? value.meet : pair.meet,
     phase: newer ? 'proposed' : accepted ? 'confirmed' : pair.phase,
   } }
+}
+
+/** Sharing stops at once. The relay stays on the leaving list until the server says my check-in is gone. */
+export function leavePair(state: State): State {
+  if (!state.pair) return state
+  return { ...state, pair: null, leaving: [...new Set([...(state.leaving ?? []), state.pair.id])] }
+}
+
+export function confirmLeft(state: State, removed: string[]): State {
+  const leaving = state.leaving?.filter(id => !removed.includes(id))
+  return { ...state, leaving: leaving?.length ? leaving : undefined }
 }
 
 export function acceptProposal(state: State): State {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { makePacket, syncPacket, type State } from './model'
+import { confirmLeft, makePacket, syncPacket, type State } from './model'
 
 export type SyncStatus = 'idle' | 'connecting' | 'live' | 'offline' | 'full'
 
@@ -71,7 +71,57 @@ export function useRelaySync(state: State, setState: Dispatch<SetStateAction<Sta
   return status
 }
 
-/** Removes my check-ins from the mailbox when I leave. */
-export function leaveRelay(state: State) {
-  if (state.pair) void post({ pair: state.pair.id, id: state.id, key: state.syncKey, leave: true }, true).catch(() => undefined)
+export type Leaving = { failed: boolean; retry: () => void }
+
+/** True only when the server itself says the check-in is gone. */
+async function removeCheckIn(pair: string, state: State) {
+  try {
+    const response = await post({ pair, id: state.id, key: state.syncKey, leave: true }, true)
+    return response.ok && (await response.json()).removed === true
+  } catch { return false }
+}
+
+/** Finishes leaving. Keeps asking, also after a reload, until the server confirms every relay on the list. */
+export function useLeaving(state: State, setState: Dispatch<SetStateAction<State>>, onLeft: () => void): Leaving {
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const latest = useRef({ state, onLeft })
+  latest.current = { state, onLeft }
+  const waiting = state.leaving?.join() ?? ''
+
+  useEffect(() => {
+    setFailed(false)
+    if (!waiting) return
+    let ended = false
+    let busy = false
+    let timer = 0
+
+    async function remove() {
+      if (busy) return
+      busy = true
+      window.clearTimeout(timer)
+      const pairs = waiting.split(',')
+      const answers = await Promise.all(pairs.map(pair => removeCheckIn(pair, latest.current.state)))
+      busy = false
+      if (ended) return
+      const removed = pairs.filter((_, i) => answers[i])
+      if (removed.length) {
+        setState(previous => confirmLeft(previous, removed))
+        latest.current.onLeft()
+      }
+      if (removed.length === pairs.length) return
+      setFailed(true)
+      timer = window.setTimeout(remove, 15000)
+    }
+
+    void remove()
+    window.addEventListener('online', remove)
+    return () => {
+      ended = true
+      window.clearTimeout(timer)
+      window.removeEventListener('online', remove)
+    }
+  }, [waiting, attempt, setState])
+
+  return { failed, retry: () => setAttempt(count => count + 1) }
 }

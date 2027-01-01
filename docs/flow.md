@@ -18,6 +18,7 @@
 | Both finished | You both showed up | Plan our next visit |
 | Friend moved the visit | They picked a new time | Accept new time |
 | Friend left | They left this relay | Leave and start fresh |
+| I left, not confirmed yet | Not fully left yet. Nothing new is shared | Try again now, or it finishes by itself |
 | Updates unavailable | Using links for now | Same action, plus Share update |
 
 ## Proposed usability test

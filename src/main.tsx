@@ -10,10 +10,10 @@ import { findExercise, type Exercise } from './content'
 import { swapInSession, workoutFor } from './planner'
 import { FoodDiary } from './food'
 import {
-  acceptProposal, atLocation, canComeBack, localDay, closeVisit, createMeet, decodePacket, encodePacket, loadState, makePacket, receivePacket, saveState,
+  acceptProposal, atLocation, canComeBack, localDay, closeVisit, createMeet, decodePacket, encodePacket, leavePair, loadState, makePacket, receivePacket, saveState,
   type Draft, type Packet, type Sharing, type State,
 } from './model'
-import { leaveRelay, useRelaySync } from './relay-sync'
+import { useLeaving, useRelaySync } from './relay-sync'
 import { Today } from './today'
 import { Workout } from './workout'
 import { EditTrainingProfile, Onboarding } from './onboarding'
@@ -48,6 +48,7 @@ function App() {
   const [tipFor, setTipFor] = useState<string>()
   const [celebrate, setCelebrate] = useState(false)
   const [notice, setNotice] = useState('')
+  const leaving = useLeaving(state, setState, () => setNotice(state.pair ? 'You left your earlier relay. Your own progress is still here.' : 'You left the relay. Your own progress is still here.'))
 
   useEffect(() => {
     const wins = jointWeeks(state)
@@ -177,7 +178,7 @@ function App() {
           setNotice(state.pair ? 'Your personal plan moved. Use Together to change the shared visit.' : 'Visit moved. Your workout stays in order.')
         }} onDiscard={() => setState(prev => ({ ...prev, draft: undefined }))} onProgress={() => go('progress')} onSetup={() => setSetup(true)} onStart={start}
           onTogether={() => go('together')} onGuide={setGuide} onRest={active => setState(previous => setRestWeek(previous, active))} />)}
-      {tab === 'together' && <Together state={state} sync={sync} onTrain={() => state.draft ? (go('today'), setTraining(true)) : go('today')}
+      {tab === 'together' && <Together state={state} sync={sync} leaving={leaving} onTrain={() => state.draft ? (go('today'), setTraining(true)) : go('today')}
         onAccept={() => { setState(acceptProposal); setNotice('New time saved.') }} onPatch={(patch, send) => {
         if (!state.pair) return
         const next = { ...state, pair: { ...state.pair, ...patch } }
@@ -201,11 +202,7 @@ function App() {
           setState(previous => ({ ...previous, nextExercise: exercise }))
           setNotice('Your buddy’s move is ready on Today.')
         }}
-        onSuggest={setTipFor} onImport={() => setPasting(true)} onLeave={() => {
-          leaveRelay(state)
-          setState(previous => ({ ...previous, pair: null }))
-          setNotice('You left the relay. Your own progress is still here.')
-        }} />}
+        onSuggest={setTipFor} onImport={() => setPasting(true)} onLeave={() => { setState(leavePair); setNotice('') }} />}
       {tab === 'progress' && <Progress state={state} onBadge={badge => setState(prev => ({ ...prev, badge }))} />}
       {tab === 'food' && <FoodDiary meals={state.meals} targets={state.targets} savedMeals={state.savedMeals ?? []} customFoods={state.customFoods ?? []} onSave={meal => setState(previous => ({
         ...previous, meals: previous.meals.some(item => item.id === meal.id)

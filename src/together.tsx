@@ -8,7 +8,7 @@ import {
   type Packet, type Pair, type Sharing, type State, type Visit,
 } from './model'
 import { relayView } from './relay'
-import type { SyncStatus } from './relay-sync'
+import type { Leaving, SyncStatus } from './relay-sync'
 import { trainingStreak } from './streak'
 import { Drawer, Primary } from './ui'
 import { RelayTrack } from './visuals'
@@ -28,13 +28,19 @@ type Actions = {
   onImport: () => void; onLeave: () => void
 }
 
-export function Together({ state, sync, ...actions }: Actions & { state: State; sync: SyncStatus }) {
+export function Together({ state, sync, leaving, ...actions }: Actions & { state: State; sync: SyncStatus; leaving: Leaving }) {
   const [sheet, setSheet] = useState<'plan' | 'leave'>()
   const { pair } = state
   const close = () => setSheet(undefined)
 
   return <div className="screen-stack">
     <div className="page-title"><h1>Together</h1><p>Different workouts, equal credit.</p></div>
+    {state.leaving && <section className="card stack tight" role="status">
+      <h2>{leaving.failed ? 'Not fully left yet' : 'Leaving the relay'}</h2>
+      <p className="muted">{leaving.failed ? 'We couldn’t confirm that your check-in was removed, so your friend may still see it. Nothing new is shared. This finishes by itself once you’re connected.'
+        : 'Removing your check-in. Nothing new is shared.'}</p>
+      <button className="secondary" disabled={!leaving.failed} onClick={leaving.retry}>{leaving.failed ? 'Try again now' : 'Removing…'}</button>
+    </section>}
     {!pair ? <section className="card together-intro"><RelayTrack mine={.62} peer={.38} preview/>
       <h2>Run your week as a relay</h2>
       <p className="muted">Send one link. Your sets move your lane and theirs move the other. One visit each completes the week, even if one of you only had five minutes.</p>
@@ -61,6 +67,7 @@ function RelayCard({ state, sync, actions, onReplan, onLeave }: { state: State; 
   const waiting = pair.phase === 'reply' && !pair.peer
   const offline = sync === 'offline'
   const both = view.mineDone && view.peerDone
+  const friendStatus = pair.left && !view.peerDone ? 'Left the relay' : view.hidden ? 'Keeps visits private' : laneStatus(view.peer, view.peerDone)
 
   // One main action, chosen from where the pair is right now.
   const [title, line, label, run] = pair.left ? [view.name + ' left this relay', 'Your visits and streak are safe. Start again with someone else any time.', 'Leave and start fresh', onLeave] as const
@@ -79,8 +86,8 @@ function RelayCard({ state, sync, actions, onReplan, onLeave }: { state: State; 
     <div><h2>{title}</h2><p className="muted">{line}</p></div>
     <div className="lanes">
       <div className="row split small"><strong>You</strong><span>{laneStatus(view.mine, view.mineDone)}</span></div>
-      <RelayTrack mine={view.mine} peer={view.peer} label={'You ' + laneStatus(view.mine, view.mineDone) + ', ' + view.name + ' ' + (view.hidden ? 'private' : laneStatus(view.peer, view.peerDone))}/>
-      <div className="row split small"><strong>{waiting ? 'Open lane' : view.name}</strong><span>{waiting ? 'Not joined yet' : view.hidden ? 'Keeps visits private' : laneStatus(view.peer, view.peerDone)}</span></div>
+      <RelayTrack mine={view.mine} peer={view.peer} label={'You ' + laneStatus(view.mine, view.mineDone) + ', ' + view.name + ' ' + friendStatus}/>
+      <div className="row split small"><strong>{waiting ? 'Open lane' : view.name}</strong><span>{waiting ? 'Not joined yet' : friendStatus}</span></div>
     </div>
     {pair.receivedCheer && <p className="cheer">{view.name} says “{pair.receivedCheer}”</p>}
     <Primary onClick={run}>{label}</Primary>

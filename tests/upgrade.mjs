@@ -67,7 +67,37 @@ try {
   await button(a,'Set 1, done').click()
   assert.equal(await a.getByLabel('Weight',{exact:true}).inputValue(),'10')
   await a.getByText('Ali · 0 of',{exact:false}).waitFor()
+  // Looking back at a finished set keeps the next one on the main button, and starting it changes nothing saved.
+  assert.equal(await mainAction(a).innerText(),'Start set 2')
   await shot(a,'sets')
+  await mainAction(a).click()
+  const pills = a.locator('.set-pills button')
+  assert.equal(await pills.nth(1).getAttribute('aria-pressed'),'true')
+  assert.equal(await a.locator('.set-pills .done').count(),1)
+  assert.match(await pills.nth(0).innerText(),/10 × 8/)
+  await button(a,'Set 1, done').click()
+  assert.equal(await mainAction(a).innerText(),'Go to set 2')
+  await button(a,'Undo this set').click()
+  assert.equal(await mainAction(a).innerText(),'Complete set 1')
+  await mainAction(a).click()
+  // The timer running out while a finished set is open.
+  await button(a,'Set 1, done').click()
+  await a.clock.runFor(200000)
+  await a.locator('.rest-chip').waitFor({state:'detached'})
+  assert.equal(await mainAction(a).innerText(),'Go to set 2')
+  // Finishing the sets out of order leaves no rest and no set to start.
+  await button(a,'Undo this set').click()
+  const setsHere = await pills.count()
+  for (let i=setsHere-1;i>=0;i--) {
+    await pills.nth(i).click()
+    assert.equal(await mainAction(a).innerText(),'Complete set '+(i+1))
+    await mainAction(a).click()
+    if (i) { assert.equal(await mainAction(a).innerText(),'Start set 1'); await mainAction(a).click() }
+  }
+  assert.equal(await a.locator('.rest-chip').count(),0)
+  assert.match(await mainAction(a).innerText(),/^(Next: |Finish visit)/)
+  // Back to one saved set for the checks below.
+  for (let i=1;i<setsHere;i++) { await pills.nth(i).click(); await button(a,'Undo this set').click() }
   for (const p of [a,b]) {
     if (p===b) await mainAction(p).click()
     await p.getByRole('button',{name:/^Move \d+ of \d+$/}).click()

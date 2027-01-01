@@ -44,7 +44,7 @@ try {
   await press(asha, 'Start my visit')
   await mainAction(asha).click()
   await dev.getByText(/^\d+% today$/).waitFor()
-  await dev.getByText('Asha is training right now.').waitFor()
+  await dev.getByText(/^Asha has completed \d+% of today’s workout\.$/).waitFor()
   for (let i = 0; i < 30 && await mainAction(asha).innerText() !== 'Finish visit'; i++) await mainAction(asha).click()
   await mainAction(asha).click()
   await asha.getByRole('heading', { name: 'Baton passed' }).waitFor()
