@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Set Relay | AI-use notes</title><link rel="stylesheet" href="print.css"></head>
+<head><meta charset="utf-8"><title>Set Relay | AI-use notes</title><link rel="stylesheet" href="print.css"><style>body{font-size:10.5pt;line-height:1.38}header{padding:12mm 18mm 8mm}header h1{font-size:31pt}main{padding-top:7mm}section{margin-bottom:10px}li{margin-bottom:3px}footer{margin-top:6mm}</style></head>
 <body>
 <header><span class="eyebrow">SKG ROUND 2 · AI-USE NOTES</span><h1>How AI was used</h1><p>Set Relay · Sudhakar Patil</p></header>
 <main>
@@ -10,11 +10,13 @@
 <li><strong>Sudhakar</strong> chose the direction, tested builds and decided what to change. No code in this version was hand-written by Sudhakar.</li>
 <li><strong>Tech stack:</strong> React, TypeScript, Vite, plain CSS and SVG, small Node functions with Redis, Playwright for tests, FFmpeg for the demo.</li>
 </ul></section>
-<section><h2>Prompts that changed the product</h2><ul>
-<li><q>isnt the problem is around gyms and all? focus on that</q> moved it from general habits to beginner gym friends.</li>
-<li><q>what if both friends are going to the same gym at same time</q> led to separate plans and taking turns at one station.</li>
-<li><q>Challenge my assumptions when necessary</q> and <q>Do not flatter me or inflate scores</q> led to an audit that scored version 5 at 65 out of 100.</li>
-<li><q>complete the whole roadmap one by one</q> approved the fixes below.</li>
+<section><h2>Key prompts, and what each one changed</h2><ul>
+<li><strong>Find the real use:</strong> <q>what if both friends are going to the same gym at same time</q> led to separate plans and taking turns at one station.</li>
+<li><strong>Set the role, audit first:</strong> <q>Act as a senior product designer, frontend engineer, UX researcher, fitness product strategist and internship evaluator.</q> and <q>Do not immediately start coding.</q> Claude studied the app before changing it.</li>
+<li><strong>Ask for proof:</strong> <q>Justify every score with evidence from the actual implementation.</q> and <q>Do not flatter me or inflate scores.</q> Version 5 got 65 out of 100, with measured faults.</li>
+<li><strong>Make it prioritise:</strong> <q>For each improvement, explain the problem, proposed solution, expected benefit and implementation effort.</q> This gave a ranked plan, and Sudhakar approved it.</li>
+<li><strong>Control the build:</strong> <q>implement them phase by phase and verify each phase</q> meant tests ran before the next step.</li>
+<li><strong>Keep it honest:</strong> <q>Never invent research, testimonials or test results.</q> So these notes say what is still untested.</li>
 </ul></section>
 <section><h2>Where one AI corrected another</h2><ul>
 <li>Pairing took six links before both phones showed a shared week. It now takes one.</li>
